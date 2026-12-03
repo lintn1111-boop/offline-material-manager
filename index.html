@@ -27,11 +27,21 @@
   </section>
 
   <nav class="tabs" aria-label="功能">
+    <button class="tab scan-tab" id="openScanner">📷 掃描 QR</button>
     <button class="tab active" data-tab="inventory">庫存</button>
     <button class="tab" data-tab="movement">入庫／出庫</button>
     <button class="tab" data-tab="history">異動紀錄</button>
     <button class="tab" data-tab="backup">備份／報表</button>
   </nav>
+
+  <section id="scanner" class="panel hidden">
+    <div class="section-head"><h2>掃描物料 QR Code</h2><button id="closeScanner" class="secondary">關閉相機</button></div>
+    <p class="hint">將 QR Code 放在鏡頭中央。掃描內容必須是物料編號，例如 MAT-0001。</p>
+    <div class="camera-wrap"><video id="cameraVideo" playsinline muted></video><div class="scan-frame"></div></div>
+    <p id="scannerStatus" class="scanner-status">準備啟動相機…</p>
+    <button id="startScanner" class="primary full">啟動相機</button>
+    <div class="manual-scan"><label>相機無法使用？手動輸入物料編號<input id="manualCode" placeholder="例如 MAT-0001" autocomplete="off"></label><button id="manualLookup" class="secondary full">查詢物料編號</button></div>
+  </section>
 
   <section id="inventory" class="panel">
     <div class="section-head"><h2>物料清單</h2><button id="showAdd" class="primary">＋ 新增物料</button></div>
@@ -107,6 +117,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 <footer>第一階段原型 · 資料保存在目前這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

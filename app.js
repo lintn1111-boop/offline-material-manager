@@ -1,5 +1,5 @@
 const DB_NAME="offline-material-manager", DB_VERSION=1;
-let db, editingId=null, items=[], moves=[];
+let db, editingId=null, items=[], moves=[], cameraStream=null, scanFrame=null, scanBusy=false;
 const $=id=>document.getElementById(id);
 const uid=()=>crypto.randomUUID();
 const now=()=>new Date().toISOString();
@@ -22,7 +22,31 @@ function render(){
  $("emptyHistory").classList.toggle("hidden",moves.length!==0);
 }
 function showTab(name){document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("hidden",p.id!==name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name))}
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.tab!=="scanner")stopScanner();showTab(b.dataset.tab)}));
+
+// QR 掃描：使用 jsQR 在本機解析相機影像，掃描資料不會上傳伺服器。
+const video=$("cameraVideo"), scanCanvas=document.createElement("canvas"), scanCtx=scanCanvas.getContext("2d",{willReadFrequently:true});
+function stopScanner(){if(scanFrame)cancelAnimationFrame(scanFrame);scanFrame=null;scanBusy=false;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}if(video)video.srcObject=null}
+async function startScanner(){
+  if(!navigator.mediaDevices?.getUserMedia){$("scannerStatus").textContent="此瀏覽器無法開啟相機，請使用手動輸入物料編號。";return}
+  if(typeof window.jsQR!=="function"){$("scannerStatus").textContent="QR 解碼模組尚未載入。請先連上網路重新開啟系統，再離線使用。";return}
+  try{
+    stopScanner();
+    cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+    video.srcObject=cameraStream;await video.play();$("scannerStatus").textContent="相機已啟動，請將 QR Code 對準畫面中央。";scanLoop();
+  }catch(err){console.error(err);$("scannerStatus").textContent=err.name==="NotAllowedError"?"相機權限被拒絕，請到 iPhone 設定允許相機權限。":"無法啟動相機，請確認使用 HTTPS 並允許相機權限。"}
+}
+function scanLoop(){
+  if(!cameraStream||video.readyState!==video.HAVE_ENOUGH_DATA){scanFrame=requestAnimationFrame(scanLoop);return}
+  if(!scanBusy){scanBusy=true;try{scanCanvas.width=video.videoWidth;scanCanvas.height=video.videoHeight;scanCtx.drawImage(video,0,0,scanCanvas.width,scanCanvas.height);const frame=scanCtx.getImageData(0,0,scanCanvas.width,scanCanvas.height);const result=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:"dontInvert"});if(result?.data){stopScanner();handleScannedCode(result.data)}}catch(e){console.warn("QR scan frame error",e)}finally{scanBusy=false}}
+  if(cameraStream)scanFrame=requestAnimationFrame(scanLoop);
+}
+function handleScannedCode(raw){const code=String(raw||"").trim();if(!code){toast("QR Code 沒有內容");return}const item=items.find(i=>String(i.code).trim().toLowerCase()===code.toLowerCase());if(item){showTab("movement");$("moveItem").value=item.id;$("moveQty").focus();toast(`找到物料：${item.code}｜${item.name}，請選擇入庫或出庫`)}else{openItemDialog();$("itemCode").value=code;$("itemCode").disabled=false;toast(`尚未建立物料 ${code}，請填寫物料資料`)} }
+$("openScanner").onclick=()=>{showTab("scanner");$("scannerStatus").textContent="按下啟動相機，允許使用相機權限。"};
+$("closeScanner").onclick=()=>{stopScanner();showTab("inventory")};
+$("startScanner").onclick=startScanner;
+$("manualLookup").onclick=()=>handleScannedCode($("manualCode").value);
+
 $("search").addEventListener("input",render);
 $("showAdd").onclick=()=>openItemDialog();
 $("closeDialog").onclick=()=>$("itemDialog").close();
