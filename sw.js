@@ -1,4 +1,4 @@
-const CACHE="material-manager-v4-no-frame";
+const CACHE="material-manager-v5-full-camera";
 const ASSETS=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(ASSETS);try{await c.add("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js")}catch(e){console.warn("QR 模組預快取失敗，首次使用需網路",e)}})));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
