@@ -1,5 +1,5 @@
 const DB_NAME="offline-material-manager", DB_VERSION=1;
-let db, editingId=null, items=[], moves=[], cameraStream=null, scanFrame=null, scanBusy=false;
+let db, editingId=null, quickMoveItemId=null, items=[], moves=[], cameraStream=null, scanFrame=null, scanBusy=false;
 const $=id=>document.getElementById(id);
 const uid=()=>crypto.randomUUID();
 const now=()=>new Date().toISOString();
@@ -41,7 +41,18 @@ function scanLoop(){
   if(!scanBusy){scanBusy=true;try{scanCanvas.width=video.videoWidth;scanCanvas.height=video.videoHeight;scanCtx.drawImage(video,0,0,scanCanvas.width,scanCanvas.height);const frame=scanCtx.getImageData(0,0,scanCanvas.width,scanCanvas.height);const result=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:"dontInvert"});if(result?.data){stopScanner();handleScannedCode(result.data)}}catch(e){console.warn("QR scan frame error",e)}finally{scanBusy=false}}
   if(cameraStream)scanFrame=requestAnimationFrame(scanLoop);
 }
-function handleScannedCode(raw){const code=String(raw||"").trim();if(!code){toast("QR Code 沒有內容");return}const item=items.find(i=>String(i.code).trim().toLowerCase()===code.toLowerCase());if(item){showTab("movement");$("moveItem").value=item.id;$("moveQty").focus();toast(`找到物料：${item.code}｜${item.name}，請選擇入庫或出庫`)}else{openItemDialog();$("itemCode").value=code;$("itemCode").disabled=false;toast(`尚未建立物料 ${code}，請填寫物料資料`)} }
+function openQuickMove(item){
+  quickMoveItemId=item.id;
+  $("quickItemName").textContent=item.name;
+  $("quickItemCode").textContent=item.code;
+  $("quickItemStock").textContent=qtyFor(item.id);
+  $("quickItemUnit").textContent=item.unit||"個";
+  $("quickMoveType").value="IN";
+  $("quickMoveQty").value="";
+  $("quickMoveDialog").showModal();
+  setTimeout(()=>$("quickMoveQty").focus(),80);
+}
+function handleScannedCode(raw){const code=String(raw||"").trim();if(!code){toast("QR Code 沒有內容");return}const item=items.find(i=>String(i.code).trim().toLowerCase()===code.toLowerCase());if(item){openQuickMove(item)}else{openItemDialog();$("itemCode").value=code;$("itemCode").disabled=false;toast(`尚未建立物料 ${code}，請填寫物料資料`)} }
 $("openScanner").onclick=()=>{showTab("scanner");$("scannerStatus").textContent="按下啟動相機，允許使用相機權限。";$("scanner").scrollIntoView({behavior:"smooth",block:"start"});};
 $("closeScanner").onclick=()=>{stopScanner();showTab("inventory")};
 $("startScanner").onclick=startScanner;
@@ -50,6 +61,27 @@ $("manualLookup").onclick=()=>handleScannedCode($("manualCode").value);
 $("search").addEventListener("input",render);
 $("showAdd").onclick=()=>openItemDialog();
 $("closeDialog").onclick=()=>$("itemDialog").close();
+
+$("closeQuickMove").onclick=()=>$("quickMoveDialog").close();
+$("cancelQuickMove").onclick=()=>$("quickMoveDialog").close();
+$("quickMoveForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const item=items.find(i=>i.id===quickMoveItemId);
+  const type=$("quickMoveType").value;
+  const qty=Number($("quickMoveQty").value);
+  if(!item){toast("找不到這筆物料，請重新掃描");$("quickMoveDialog").close();return}
+  if(!Number.isInteger(qty)||qty<=0){toast("請輸入大於 0 的整數數量");return}
+  const current=qtyFor(item.id);
+  if(type==="OUT"&&qty>current){toast(`庫存不足，目前只有 ${current} ${item.unit||"個"}`);return}
+  try{
+    await put("moves",{id:uid(),itemId:item.id,type,qty,operator:$("operator").value.trim(),note:"QR Code 掃碼快速異動",createdAt:now()});
+    $("quickMoveDialog").close();
+    quickMoveItemId=null;
+    await refresh();
+    toast(`${type==="IN"?"入庫":"出庫"}成功：${item.code} × ${qty}`);
+  }catch(err){toast("異動記錄失敗："+err.message)}
+});
+
 function openItemDialog(item=null){editingId=item?.id||null;$("dialogTitle").textContent=item?"編輯物料":"新增物料";$("itemCode").value=item?.code||"";$("itemCode").disabled=!!item;$("itemName").value=item?.name||"";$("itemModel").value=item?.model||"";$("itemBrand").value=item?.brand||"";$("itemUnit").value=item?.unit||"個";$("itemOpening").value=item?0:0;$("itemOpening").disabled=!!item;$("itemLocation").value=item?.location||"";$("itemNote").value=item?.note||"";$("itemDialog").showModal()}
 $("itemsList").addEventListener("click",e=>{const b=e.target.closest(".edit");if(b){const item=items.find(i=>i.id===b.dataset.id);if(item)openItemDialog(item)}});
 $("itemForm").addEventListener("submit",async e=>{e.preventDefault();const code=$("itemCode").value.trim();const duplicate=items.find(i=>i.code.toLowerCase()===code.toLowerCase()&&i.id!==editingId);if(duplicate){toast("物料編號已存在");return}

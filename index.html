@@ -93,7 +93,7 @@
     </div>
     <div class="backup-card warning">
       <h3>重要提醒</h3>
-      <p>這是第一階段單機離線版。每支手機各自保存資料，尚未完成 QR Code 掃描及多人同步。不同手機各自出庫時，可能發生重複領料或負庫存；請勿將不同手機顯示的庫存視為即時共享庫存。</p>
+      <p>這是第一階段單機離線版。每支手機各自保存資料，尚未完成多人同步。不同手機各自出庫時，可能發生重複領料或負庫存；請勿將不同手機顯示的庫存視為即時共享庫存。</p>
     </div>
   </section>
 </main>
@@ -112,6 +112,27 @@
     <label>存放位置<input id="itemLocation" maxlength="100" placeholder="例如 A區-01層"></label>
     <label>備註<input id="itemNote" maxlength="200"></label>
     <button class="primary full" type="submit">儲存物料</button>
+  </form>
+</dialog>
+
+<dialog id="quickMoveDialog" class="quick-move-dialog">
+  <form id="quickMoveForm">
+    <div class="section-head"><h2>快速入庫／出庫</h2><button type="button" id="closeQuickMove" class="icon-btn" aria-label="關閉">✕</button></div>
+    <div class="quick-item-info">
+      <strong id="quickItemName"></strong>
+      <span id="quickItemCode"></span>
+      <p>目前庫存：<b id="quickItemStock">0</b> <span id="quickItemUnit">個</span></p>
+    </div>
+    <label>異動類型
+      <select id="quickMoveType"><option value="IN">入庫（增加）</option><option value="OUT">出庫（減少）</option></select>
+    </label>
+    <label>數量
+      <input id="quickMoveQty" type="number" min="1" step="1" inputmode="numeric" required placeholder="輸入數量">
+    </label>
+    <div class="two quick-actions">
+      <button type="button" id="cancelQuickMove" class="secondary">取消</button>
+      <button type="submit" class="primary">確認異動</button>
+    </div>
   </form>
 </dialog>
 
