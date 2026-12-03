@@ -42,7 +42,7 @@ function scanLoop(){
   if(cameraStream)scanFrame=requestAnimationFrame(scanLoop);
 }
 function handleScannedCode(raw){const code=String(raw||"").trim();if(!code){toast("QR Code 沒有內容");return}const item=items.find(i=>String(i.code).trim().toLowerCase()===code.toLowerCase());if(item){showTab("movement");$("moveItem").value=item.id;$("moveQty").focus();toast(`找到物料：${item.code}｜${item.name}，請選擇入庫或出庫`)}else{openItemDialog();$("itemCode").value=code;$("itemCode").disabled=false;toast(`尚未建立物料 ${code}，請填寫物料資料`)} }
-$("openScanner").onclick=()=>{showTab("scanner");$("scannerStatus").textContent="按下啟動相機，允許使用相機權限。"};
+$("openScanner").onclick=()=>{showTab("scanner");$("scannerStatus").textContent="按下啟動相機，允許使用相機權限。";$("scanner").scrollIntoView({behavior:"smooth",block:"start"});};
 $("closeScanner").onclick=()=>{stopScanner();showTab("inventory")};
 $("startScanner").onclick=startScanner;
 $("manualLookup").onclick=()=>handleScannedCode($("manualCode").value);
