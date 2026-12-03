@@ -64,15 +64,20 @@
   <section id="backup" class="panel hidden">
     <h2>資料備份與報表</h2>
     <div class="backup-card">
-      <h3>完整備份</h3>
-      <p>匯出 JSON，包含物料及所有異動紀錄。請妥善保存備份檔。</p>
+      <h3>① 完整資料備份（JSON）</h3>
+      <p>包含物料資料及全部進出庫紀錄，供日後匯入還原或合併。JSON 是備份格式，不是閱讀報表。</p>
       <button id="exportBackup" class="primary full">匯出完整備份 JSON</button>
       <label class="file-label">匯入備份 JSON<input id="importBackup" type="file" accept="application/json,.json"></label>
       <p class="hint">匯入採合併方式，依資料 ID 去重，不會用另一支手機的庫存數字覆蓋本機紀錄。</p>
     </div>
     <div class="backup-card">
-      <h3>Excel 報表</h3>
-      <p>匯出 CSV，可使用 Microsoft Excel 開啟。</p>
+      <h3>② 可直接閱讀的庫存清單</h3>
+      <p>匯出 HTML 檔案，手機或電腦可用瀏覽器開啟查看，不需要 Excel。</p>
+      <button id="exportStockView" class="secondary full">匯出可閱讀庫存清單</button>
+    </div>
+    <div class="backup-card">
+      <h3>③ Excel 報表（CSV）</h3>
+      <p>CSV 可使用 Microsoft Excel、Numbers 或試算表軟體開啟；這不是原生 .xlsx 檔。</p>
       <button id="exportStock" class="secondary full">匯出目前庫存 CSV</button>
       <button id="exportHistory" class="secondary full">匯出異動紀錄 CSV</button>
     </div>
