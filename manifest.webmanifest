@@ -1,0 +1,10 @@
+{
+  "name": "離線物料管理",
+  "short_name": "物料管理",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f9",
+  "theme_color": "#17324d",
+  "lang": "zh-Hant"
+}

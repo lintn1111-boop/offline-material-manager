@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17324d">
+  <meta name="description" content="可離線使用的物料管理工具">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>離線物料管理</title>
+</head>
+<body>
+<header>
+  <div>
+    <p class="eyebrow">OFFLINE INVENTORY</p>
+    <h1>物料管理</h1>
+    <p class="sub">本機資料庫 · 不需要網路操作</p>
+  </div>
+  <span id="connection" class="pill">離線資料模式</span>
+</header>
+
+<main>
+  <section class="summary">
+    <div class="stat"><span>物料種類</span><strong id="totalItems">0</strong></div>
+    <div class="stat"><span>庫存總量</span><strong id="totalQty">0</strong></div>
+    <div class="stat"><span>異動筆數</span><strong id="totalMoves">0</strong></div>
+  </section>
+
+  <nav class="tabs" aria-label="功能">
+    <button class="tab active" data-tab="inventory">庫存</button>
+    <button class="tab" data-tab="movement">入庫／出庫</button>
+    <button class="tab" data-tab="history">異動紀錄</button>
+    <button class="tab" data-tab="backup">備份／報表</button>
+  </nav>
+
+  <section id="inventory" class="panel">
+    <div class="section-head"><h2>物料清單</h2><button id="showAdd" class="primary">＋ 新增物料</button></div>
+    <input id="search" class="search" placeholder="搜尋編號、品名、型號或位置">
+    <div id="itemsList" class="items-list"></div>
+    <p id="emptyItems" class="empty">目前沒有物料。請先新增第一筆物料。</p>
+  </section>
+
+  <section id="movement" class="panel hidden">
+    <h2>新增庫存異動</h2>
+    <form id="movementForm">
+      <label>物料<select id="moveItem" required></select></label>
+      <div class="two">
+        <label>異動類型<select id="moveType"><option value="IN">入庫（增加）</option><option value="OUT">出庫（減少）</option></select></label>
+        <label>數量<input id="moveQty" type="number" min="1" step="1" inputmode="numeric" required placeholder="輸入數量"></label>
+      </div>
+      <label>操作人員<input id="operator" maxlength="40" placeholder="例如：王小明"></label>
+      <label>備註<input id="moveNote" maxlength="120" placeholder="例如：維修領用、採購入庫"></label>
+      <button class="primary full" type="submit">確認新增異動</button>
+    </form>
+    <p class="hint">出庫時會檢查本機顯示庫存。離線多人尚未同步時，這個數字不代表其他手機的即時庫存。</p>
+  </section>
+
+  <section id="history" class="panel hidden">
+    <div class="section-head"><h2>異動紀錄</h2><span class="muted" id="historyCount"></span></div>
+    <div id="historyList"></div>
+    <p id="emptyHistory" class="empty">尚無異動紀錄。</p>
+  </section>
+
+  <section id="backup" class="panel hidden">
+    <h2>資料備份與報表</h2>
+    <div class="backup-card">
+      <h3>完整備份</h3>
+      <p>匯出 JSON，包含物料及所有異動紀錄。請妥善保存備份檔。</p>
+      <button id="exportBackup" class="primary full">匯出完整備份 JSON</button>
+      <label class="file-label">匯入備份 JSON<input id="importBackup" type="file" accept="application/json,.json"></label>
+      <p class="hint">匯入採合併方式，依資料 ID 去重，不會用另一支手機的庫存數字覆蓋本機紀錄。</p>
+    </div>
+    <div class="backup-card">
+      <h3>Excel 報表</h3>
+      <p>匯出 CSV，可使用 Microsoft Excel 開啟。</p>
+      <button id="exportStock" class="secondary full">匯出目前庫存 CSV</button>
+      <button id="exportHistory" class="secondary full">匯出異動紀錄 CSV</button>
+    </div>
+    <div class="backup-card warning">
+      <h3>重要提醒</h3>
+      <p>這是第一階段單機離線版。每支手機各自保存資料，尚未完成 QR Code 掃描及多人同步。不同手機各自出庫時，可能發生重複領料或負庫存；請勿將不同手機顯示的庫存視為即時共享庫存。</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="itemDialog">
+  <form id="itemForm" method="dialog">
+    <div class="section-head"><h2 id="dialogTitle">新增物料</h2><button type="button" id="closeDialog" class="icon-btn">✕</button></div>
+    <label>物料編號<input id="itemCode" required maxlength="50" placeholder="例如 EL-0001"></label>
+    <label>品名<input id="itemName" required maxlength="100" placeholder="例如 電磁接觸器"></label>
+    <label>型號／規格<input id="itemModel" maxlength="100" placeholder="例如 LC1D18"></label>
+    <label>品牌<input id="itemBrand" maxlength="60" placeholder="例如 Schneider"></label>
+    <div class="two">
+      <label>單位<input id="itemUnit" maxlength="20" value="個"></label>
+      <label>初始庫存<input id="itemOpening" type="number" min="0" step="1" value="0" required></label>
+    </div>
+    <label>存放位置<input id="itemLocation" maxlength="100" placeholder="例如 A區-01層"></label>
+    <label>備註<input id="itemNote" maxlength="200"></label>
+    <button class="primary full" type="submit">儲存物料</button>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<footer>第一階段原型 · 資料保存在目前這台裝置</footer>
+<script src="./app.js"></script>
+</body>
+</html>
